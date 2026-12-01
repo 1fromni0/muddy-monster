@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MUDDY MONSTER // SPOILER EXTRACTOR</title>
+  <style>
+    :root {
+      --bg: #070709;
+      --panel: #0e0e13;
+      --ink: #f2f2f5;
+      --muted: #7c7c8c;
+      --mud: #5c4328;
+      --acid: #b8ff2c;
+      --blood: #ff2a55;
+      --cyber: #2ce8ff;
+      --border: rgba(255,255,255,0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.45;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 14px 64px;
+      position: relative;
+      transition: transform 0.12s ease;
+    }
+
+    .app.flipped {
+      transform: rotate(180deg);
+    }
+
+    .app.shake {
+      animation: shake 0.14s infinite;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-2px, -3px); }
+      100% { transform: translate(2px, 2px); }
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      font-size: 0.95rem;
+      color: var(--acid);
+    }
+
+    .sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat .val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .stat .lbl {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    .extractor-box {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #101016 0%, #09090d 100%);
+      padding: 18px 14px;
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--cyber);
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+
+    .deadpan-msg {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--ink);
+      margin-bottom: 14px;
+      padding: 8px 10px;
+      border-left: 2px solid var(--acid);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .meter-wrap {
+      position: relative;
+      height: 36px;
+      background: #050507;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mud), var(--acid) 75%, var(--blood) 100%);
+      transition: width 0.03s linear;
+    }
+
+    .meter-pct {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      text-shadow: 0 1px 6px #000;
+    }
+
+    .risk-hint {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .hold-btn {
+      width: 100%;
+      padding: 20px 14px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #070709;
+      background: var(--acid);
+      border: none;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .hold-btn.holding {
+      background: var(--blood);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--acid);
+      color: var(--acid);
+    }
+
+    .decoy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--blood);
+      color: #fff;
+      border: none;
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 5px 8px;
+      cursor: pointer;
+      display: none;
+      z-index: 20;
+    }
+
+    .decoy-btn.show {
+      display: block;
+    }
+
+    .reveal-card {
+      border: 1px solid var(--acid);
+      background: #0d110a;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .reveal-card.show {
+      display: block;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      background: var(--blood);
+      color: #fff;
+    }
+
+    .spoiler-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .spoiler-lyrics {
+      white-space: pre-line;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #dcdce6;
+      background: rgba(0,0,0,0.35);
+      padding: 10px;
+      border-left: 2px solid var(--cyber);
+      margin-bottom: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .slot {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .slot.unlocked {
+      border-color: rgba(184, 255, 44, 0.45);
+    }
+
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .slot-code {
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .slot-status {
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .slot.unlocked .slot-status {
+      color: var(--acid);
+    }
+
+    .slot-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: pre-line;
+    }
+
+    .slot.unlocked .slot-desc {
+      color: var(--ink);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div>
+        <div class="brand">MUDDY MONSTER // SPOILER</div>
+        <div class="sub">TIENI PREMUTO · MOLLA PRIMA DEL CRASH</div>
+      </div>
+      <button class="btn-ghost" id="resetBtn" type="button">RESET</button>
+    </header>
+
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="val" id="statCollected">0/1</div>
+        <div class="lbl">SBLOCCATO</div>
+      </div>
+      <div class="stat">
+        <div class="val" id="statBest">0%</div>
+        <div class="lbl">RECORD</div>
+      </div>
+      <div class="stat">
+        <div class="val" id="statCrashes">0</div>
+        <div class="lbl">CRASH</div>
+      </div>
+    </div>
+
+    <section class="extractor-box" id="extractorBox">
+      <button class="decoy-btn" id="decoyBtn" type="button">CHIUDI [X]</button>
+
+      <div class="status-line">
+        <span id="statusMode">STANDBY</span>
+        <span id="statusZone">ZONA: 75% - 99%</span>
+      </div>
+
+      <div class="deadpan-msg" id="deadpanMsg">
+        Tieni premuto per estrarre lo spoiler. Molla prima che salti tutto.
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-fill" id="meterFill"></div>
+        <div class="meter-pct" id="meterPct">0%</div>
+      </div>
+
+      <div class="risk-hint">
+        <span>0–74%: troppo presto</span>
+        <span>75–99%: estrazione</span>
+        <span>100%: crash</span>
+      </div>
+
+      <button class="hold-btn" id="holdBtn" type="button">TIENI PREMUTO PER ESTRARRE</button>
+    </section>
+
+    <section class="reveal-card" id="revealCard">
+      <div class="badge" id="revealRarity">SPOILER SBLOCCATO</div>
+      <div class="spoiler-title" id="revealTitle"></div>
+      <div class="spoiler-lyrics" id="revealLyrics"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-ghost" id="playRevealBtn" type="button">▶ ASCOLTA SPOILER</button>
+        <button class="btn-ghost" id="shareLogBtn" type="button">COPIA LOG</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>ARCHIVIO SPOILER</h2>
+        <span class="sub" id="archiveCount">0 / 1</span>
+      </div>
+      <div id="archiveList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const SPOILER = {
+      id: "an2-1ma_d1-1wn",
+      code: "An2-1ma in d1-1wn",
+      rarity: "SPOILER",
+      minPct: 75,
+      audioUrl: "audio/an2-1ma_in_d1-1wn.mp3",
+      lyrics: "faccio la trap, ma non mi da suono.\nvoglio ridere di te",
+      hint: "Arriva almeno al 75% e molla prima del crash."
+    };
+
+    const DEADPAN_LINES = [
+      "Non ha senso che tu stia ancora tenendo premuto.",
+      "Sei quasi lì. Probabilmente.",
+      "Il sistema non ti deve niente.",
+      "Molla adesso o rifai da capo.",
+      "Troppa calma per andare così veloce.",
+      "Ancora un pelo. O forse no."
+    ];
+
+    const STORAGE_KEY = "muddy_monster_single_spoiler_v1";
+
+    let state = {
+      unlocked: false,
+      bestPct: 0,
+      crashes: 0,
+      attempts: 0
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) state = { ...state, ...saved };
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // Web Audio API per suoni di tensione / crash / fallback
+    let audioCtx = null;
+    let htmlAudio = null;
+
+    function ensureCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTick(pct) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = pct > 80 ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(95 + pct * 4.2, now);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    function playCrashSound() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(170, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.35);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.37);
+    }
+
+    function playSpoilerAudio() {
+      ensureCtx();
+      if (htmlAudio) {
+        htmlAudio.pause();
+        htmlAudio.currentTime = 0;
+      }
+      htmlAudio = new Audio(SPOILER.audioUrl);
+      htmlAudio.play().catch(() => {
+        showToast("File audio non trovato in audio/an2-1ma_in_d1-1wn.mp3");
+      });
+    }
+
+    // Loop di gioco
+    let holding = false;
+    let pct = 0;
+    let speed = 34;
+    let crashPoint = 94;
+    let rafId = null;
+    let lastTime = 0;
+    let lastTickPct = -1;
+    let nextSabotageAt = 35;
+
+    const appEl = document.getElementById("app");
+    const holdBtn = document.getElementById("holdBtn");
+    const meterFill = document.getElementById("meterFill");
+    const meterPct = document.getElementById("meterPct");
+    const deadpanMsg = document.getElementById("deadpanMsg");
+    const statusMode = document.getElementById("statusMode");
+    const decoyBtn = document.getElementById("decoyBtn");
+    const revealCard = document.getElementById("revealCard");
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function updateStatsUI() {
+      const count = state.unlocked ? 1 : 0;
+      document.getElementById("statCollected").textContent = `${count}/1`;
+      document.getElementById("archiveCount").textContent = `${count} / 1`;
+      document.getElementById("statBest").textContent = `${Math.floor(state.bestPct)}%`;
+      document.getElementById("statCrashes").textContent = state.crashes;
+    }
+
+    function renderArchive() {
+      const list = document.getElementById("archiveList");
+      list.innerHTML = "";
+
+      const slot = document.createElement("div");
+      slot.className = `slot ${state.unlocked ? "unlocked" : ""}`;
+      slot.innerHTML = `
+        <div class="slot-top">
+          <div class="slot-code">${state.unlocked ? SPOILER.code : "??? // BLOCCATO"}</div>
+          <div class="slot-status">${state.unlocked ? "SBLOCCATO" : `MIN ${SPOILER.minPct}%`}</div>
+        </div>
+        <div class="slot-desc">${state.unlocked ? SPOILER.lyrics : SPOILER.hint}</div>
+        ${state.unlocked ? `<div style="margin-top:10px;"><button class="btn-ghost" id="archivePlayBtn" type="button">▶ ASCOLTA</button></div>` : ""}
+      `;
+      list.appendChild(slot);
+
+      const pBtn = document.getElementById("archivePlayBtn");
+      if (pBtn) pBtn.addEventListener("click", playSpoilerAudio);
+    }
+
+    function showRevealCard() {
+      revealCard.classList.add("show");
+      document.getElementById("revealRarity").textContent = `${SPOILER.rarity} · ESTRATTO AL ${Math.floor(pct)}%`;
+      document.getElementById("revealTitle").textContent = SPOILER.code;
+      document.getElementById("revealLyrics").textContent = SPOILER.lyrics;
+    }
+
+    function clearSabotages() {
+      appEl.classList.remove("flipped", "shake");
+      decoyBtn.classList.remove("show");
+    }
+
+    function triggerSabotage() {
+      const roll = Math.random();
+      if (roll < 0.35) {
+        appEl.classList.toggle("flipped");
+        deadpanMsg.textContent = "Schermo capovolto. Continua o molla.";
+      } else if (roll < 0.7) {
+        appEl.classList.add("shake");
+        speed = Math.min(72, speed + 18);
+        deadpanMsg.textContent = "Scatto improvviso. Occhio a non sforare.";
+        setTimeout(() => appEl.classList.remove("shake"), 650);
+      } else {
+        decoyBtn.classList.add("show");
+        deadpanMsg.textContent = "Ignora il finto pulsante.";
+        setTimeout(() => decoyBtn.classList.remove("show"), 1600);
+      }
+      nextSabotageAt = Math.min(96, pct + 18 + Math.random() * 18);
+    }
+
+    function startHold(e) {
+      if (e) e.preventDefault();
+      if (holding) return;
+      ensureCtx();
+      holding = true;
+      pct = 0;
+      speed = 28 + Math.random() * 16;
+      crashPoint = 88 + Math.random() * 11;
+      nextSabotageAt = 25 + Math.random() * 25;
+      lastTickPct = -1;
+      state.attempts += 1;
+
+      holdBtn.classList.add("holding");
+      holdBtn.textContent = "MOLLA AL MOMENTO GIUSTO";
+      statusMode.textContent = "ESTRAZIONE IN CORSO";
+      deadpanMsg.textContent = DEADPAN_LINES[Math.floor(Math.random() * DEADPAN_LINES.length)];
+      clearSabotages();
+
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(step);
+    }
+
+    function step(now) {
+      if (!holding) return;
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      pct += speed * dt;
+
+      if (pct > state.bestPct) {
+        state.bestPct = Math.min(100, pct);
+      }
+
+      if (Math.floor(pct / 5) > lastTickPct) {
+        lastTickPct = Math.floor(pct / 5);
+        playTick(pct);
+      }
+
+      if (pct >= nextSabotageAt && pct < crashPoint) {
+        triggerSabotage();
+      }
+
+      const clamped = Math.min(100, pct);
+      meterFill.style.width = `${clamped}%`;
+      meterPct.textContent = `${Math.floor(clamped)}%`;
+
+      if (pct >= crashPoint) {
+        crashRun();
+        return;
+      }
+
+      rafId = requestAnimationFrame(step);
+    }
+
+    function crashRun() {
+      holding = false;
+      cancelAnimationFrame(rafId);
+      clearSabotages();
+      playCrashSound();
+
+      state.crashes += 1;
+      saveState();
+      updateStatsUI();
+
+      pct = 0;
+      meterFill.style.width = "0%";
+      meterPct.textContent = "CRASH";
+      holdBtn.classList.remove("holding");
+      holdBtn.textContent = "RIPROVA";
+      statusMode.textContent = "SEGNALE PERSO";
+      deadpanMsg.textContent = "Troppo tardi. Il segnale è saltato.";
+    }
+
+    function releaseHold(e) {
+      if (e) e.preventDefault();
+      if (!holding) return;
+      holding = false;
+      cancelAnimationFrame(rafId);
+      clearSabotages();
+
+      const finalPct = Math.floor(pct);
+      holdBtn.classList.remove("holding");
+      holdBtn.textContent = "TIENI PREMUTO PER ESTRARRE";
+
+      if (finalPct >= SPOILER.minPct) {
+        state.unlocked = true;
+        saveState();
+        updateStatsUI();
+        renderArchive();
+        showRevealCard();
+        statusMode.textContent = "SPOILER ESTRATTO";
+        deadpanMsg.textContent = `Preso al ${finalPct}%. Senza neanche sudare.`;
+        playSpoilerAudio();
+      } else {
+        saveState();
+        updateStatsUI();
+        statusMode.textContent = "TROPPO BASSO";
+        deadpanMsg.textContent = `Fermato al ${finalPct}%. Serviva almeno il ${SPOILER.minPct}%.`;
+        meterFill.style.width = "0%";
+        meterPct.textContent = "0%";
+      }
+    }
+
+    holdBtn.addEventListener("pointerdown", startHold);
+    window.addEventListener("pointerup", releaseHold);
+    window.addEventListener("pointercancel", releaseHold);
+
+    decoyBtn.addEventListener("click", () => {
+      decoyBtn.classList.remove("show");
+      deadpanMsg.textContent = "Era finto. Come quasi tutto.";
+    });
+
+    document.getElementById("playRevealBtn").addEventListener("click", playSpoilerAudio);
+
+    document.getElementById("shareLogBtn").addEventListener("click", () => {
+      const txt = `MUDDY MONSTER // ${SPOILER.code}\n"${SPOILER.lyrics}"\nRecord: ${Math.floor(state.bestPct)}%`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("Log copiato"));
+      } else {
+        showToast("Seleziona e copia manualmente");
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = { unlocked: false, bestPct: 0, crashes: 0, attempts: 0 };
+      if (htmlAudio) {
+        htmlAudio.pause();
+        htmlAudio = null;
+      }
+      revealCard.classList.remove("show");
+      meterFill.style.width = "0%";
+      meterPct.textContent = "0%";
+      deadpanMsg.textContent = "Azzerato. Tieni premuto per riprovare.";
+      statusMode.textContent = "STANDBY";
+      updateStatsUI();
+      renderArchive();
+      showToast("Progressi resettati");
+    });
+
+    updateStatsUI();
+    renderArchive();
+  </script>
+</body>
+</html>
